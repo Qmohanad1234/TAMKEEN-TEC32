@@ -76,17 +76,6 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .skip-to-content:focus{transform:translateY(0)}
 .container{width:100%;max-width:1100px;margin:0 auto;padding:0 20px}
 
-/* ANNOUNCEMENT BAR */
-.announcement-bar{background-color:var(--tamkeen-accent-hex);color:white;padding:.75rem 1rem;text-align:center;position:relative;font-size:.9rem;overflow:hidden;white-space:nowrap}
-.announcement-bar p{margin:0;display:inline}
-.announcement-bar a{color:white;font-weight:600;text-decoration:underline;margin:0 .25rem}
-.announcement-bar a:hover{text-decoration:none}
-.announcement-scroll{display:inline-block;padding-left:100%;white-space:nowrap;animation:announcement-marquee 22s linear infinite;will-change:transform}
-@keyframes announcement-marquee{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-.announcement-bar:hover .announcement-scroll,.announcement-bar:focus-within .announcement-scroll{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.announcement-scroll{animation:none;padding-left:0}}
-.announcement-dismiss{position:absolute;top:50%;right:15px;transform:translateY(-50%);background:none;border:none;color:white;font-size:1.2rem;cursor:pointer;padding:5px}
-
 /* NAVIGATION */
 nav{background-color:rgba(255,255,255,.8);backdrop-filter:blur(12px);padding:.7rem 0;position:fixed;width:100%;top:0;left:0;z-index:9999;box-shadow:0 2px 4px rgba(0,0,0,.1)}
 nav .container{display:flex;justify-content:space-between;align-items:center;position:relative}
@@ -200,8 +189,6 @@ section{padding:45px 0}
 .whatsapp-fab span:last-child{display:none}
 .whatsapp-fab span:first-child{margin:0 !important;font-size:1.5rem !important}
 .back-to-top{right:15px;bottom:85px;width:42px;height:42px}
-.announcement-bar{font-size:.78rem;line-height:1.4;padding:10px 40px 10px 15px}
-.announcement-bar a{display:inline}
 html[dir="rtl"] .nav-links li{margin-right:0 !important}
 html[dir="rtl"] .lang-select-wrapper{margin-right:0 !important}
 }
@@ -213,7 +200,6 @@ html[dir="rtl"] .lang-select-wrapper{margin-right:0 !important}
 .section-title{font-size:1.55rem}
 .card h3{font-size:1.25rem}
 .card{padding:18px}
-.announcement-bar{font-size:.72rem}
 }
 </style>
 </head>
@@ -231,9 +217,6 @@ html[dir="rtl"] .lang-select-wrapper{margin-right:0 !important}
 <p data-translate-key="heroSubtitle" style="font-size:1.2rem;margin-top:10px;">Empowering Industry Through Innovation</p>
 </div>
 </section>
-
-<!-- ANNOUNCEMENT -->
-<div id="announcement-bar-container"></div>
 
 <!-- NAVIGATION -->
 <nav>
@@ -670,7 +653,6 @@ announcementModalCloseText: "Chiudi"
 
 let currentLanguage = 'ar';
 
-const ANNOUNCEMENT_STORAGE_KEY_HTML = 'tamkeenAnnouncementDismissed_standalone_v1';
 const WHATSAPP_PHONE_NUMBER_HTML = '+962797383980';
 
 /* ALWAYS OPEN/REFRESH AT THE TOP */
@@ -844,71 +826,6 @@ function setInitialLanguage() {
     updateTextContent();
 }
 
-/* ANNOUNCEMENT BAR */
-function setupAnnouncementBar() {
-    const announcementContainer = document.getElementById('announcement-bar-container');
-    if (!announcementContainer) return;
-
-    if (localStorage.getItem(ANNOUNCEMENT_STORAGE_KEY_HTML) === 'true') {
-        announcementContainer.style.display = 'none';
-        adjustStickyNav();
-        return;
-    }
-
-    announcementContainer.style.display = 'block';
-
-    const langData = translations[currentLanguage] || translations.en;
-
-    const bar = document.createElement('div');
-    bar.className = 'announcement-bar';
-
-    const scrollTrack = document.createElement('div');
-    scrollTrack.className = 'announcement-scroll';
-
-    const megaphoneIcon = document.createElement('span');
-    megaphoneIcon.textContent = '📣 ';
-    megaphoneIcon.style.marginRight = '8px';
-
-    const textPart1 = document.createElement('span');
-    textPart1.style.fontWeight = 'bold';
-    textPart1.textContent = langData.announcementPart1 || '';
-
-    const link = document.createElement('a');
-    const trainingInquiryText = "I want to ask about the SCADA and PLC training course.";
-
-    link.href = `https://wa.me/${WHATSAPP_PHONE_NUMBER_HTML}?text=${encodeURIComponent(trainingInquiryText)}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = langData.announcementLink || '';
-
-    const textPart2 = document.createElement('span');
-    textPart2.textContent = langData.announcementPart2 || '';
-
-    const dismissButton = document.createElement('button');
-    dismissButton.className = 'announcement-dismiss';
-    dismissButton.innerHTML = '&times;';
-    dismissButton.setAttribute('aria-label', 'Dismiss announcement');
-    dismissButton.type = 'button';
-
-    dismissButton.onclick = () => {
-        announcementContainer.style.display = 'none';
-        localStorage.setItem(ANNOUNCEMENT_STORAGE_KEY_HTML, 'true');
-        adjustStickyNav();
-    };
-
-    scrollTrack.appendChild(megaphoneIcon);
-    scrollTrack.appendChild(textPart1);
-    scrollTrack.appendChild(link);
-    scrollTrack.appendChild(textPart2);
-
-    bar.appendChild(scrollTrack);
-    bar.appendChild(dismissButton);
-
-    announcementContainer.appendChild(bar);
-
-    adjustStickyNav();
-}
-
 /* CLOSE MOBILE MENU */
 function closeMobileMenu() {
     const navLinksUl = document.getElementById('nav-links-ul');
@@ -920,26 +837,19 @@ function closeMobileMenu() {
 
 /* STICKY NAVIGATION */
 function adjustStickyNav() {
-    const announcementContainer = document.getElementById('announcement-bar-container');
     const navElement = document.querySelector('nav');
 
-    if (!navElement || !announcementContainer) return;
-
-    const isAnnouncementVisible =
-        announcementContainer.style.display !== 'none' &&
-        announcementContainer.firstChild;
+    if (!navElement) return;
 
     navElement.style.top = '0px';
 
-    document.documentElement.style.scrollPaddingTop =
-        (navElement.offsetHeight + (isAnnouncementVisible ? announcementContainer.offsetHeight : 0) + 10) + 'px';
+    document.documentElement.style.scrollPaddingTop = (navElement.offsetHeight + 10) + 'px';
 }
 
 /* DOM READY */
 document.addEventListener('DOMContentLoaded', () => {
 
     setInitialLanguage();
-    setupAnnouncementBar();
     setupBrandsTicker();
     setupScrollSpy();
     forceScrollToTop();
@@ -970,15 +880,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             updateTextContent();
             closeMobileMenu();
-
-            const announcementContainer = document.getElementById('announcement-bar-container');
-
-            if (announcementContainer) {
-                announcementContainer.innerHTML = '';
-                announcementContainer.style.display = 'block';
-            }
-
-            setupAnnouncementBar();
             adjustStickyNav();
         });
     }
